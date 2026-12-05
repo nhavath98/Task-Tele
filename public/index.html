@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskSync Pro</title>
+<style>
+  :root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--primary:#4f46e5;--primary-soft:#e0e7ff;--green:#10b981;--amber:#f59e0b;--red:#ef4444;}
+  @media (prefers-color-scheme: dark){:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--line:#334155;--primary:#818cf8;--primary-soft:#312e81;}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  button,input,select{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  .btn{background:var(--primary);color:#fff;border:0;padding:10px 18px;border-radius:10px;font-weight:600;cursor:pointer}
+  .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+  .btn.danger{background:var(--red)}
+  .btn.sm{padding:6px 12px;font-size:13px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+  .card{background:var(--card);border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+
+  /* auth */
+  #auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  #auth .card{width:100%;max-width:380px;padding:28px}
+  .logo{font-size:24px;font-weight:800;color:var(--primary)}
+  .tabs{display:flex;gap:6px;margin:18px 0 4px}
+  .tabs button{flex:1;padding:9px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted)}
+  .tabs button.active{background:var(--primary-soft);color:var(--primary)}
+
+  /* app layout */
+  #app{display:flex;min-height:100vh}
+  aside{width:250px;padding:20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;background:var(--card)}
+  .user{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--bg)}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;text-transform:uppercase}
+  nav button{width:100%;text-align:left;padding:12px 14px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);margin-bottom:4px}
+  nav button.active{background:var(--primary-soft);color:var(--primary)}
+  main{flex:1;padding:28px;min-width:0}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  h1{margin:0;font-size:28px} .sub{color:var(--muted);margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px}
+  .stat{padding:18px;display:flex;gap:14px;align-items:center}
+  .ico{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px}
+  .stat b{font-size:26px;display:block} .stat span{color:var(--muted);font-size:14px}
+
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--bg);text-align:left;padding:12px 18px;font-size:14px;color:var(--muted);font-weight:600}
+  td{padding:14px 18px;border-top:1px solid var(--line)}
+  .badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+  .b-pending{background:#fef3c7;color:#b45309} .b-done{background:#d1fae5;color:#047857}
+  .tablewrap{overflow-x:auto}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  .pad{padding:22px}
+
+  /* timetable */
+  .grid{display:grid;grid-template-columns:64px repeat(7,minmax(120px,1fr));min-width:960px}
+  .grid>div{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:54px}
+  .grid .h{background:var(--bg);font-weight:700;font-size:14px;text-align:center;padding:10px 4px;min-height:0;border-top:0}
+  .grid .h.today{color:var(--primary);background:var(--primary-soft)}
+  .grid .t{font-size:12px;color:var(--muted);text-align:right;padding:6px}
+  .grid .cell{cursor:pointer} .grid .cell:hover{background:var(--primary-soft)}
+  .chip{background:var(--primary-soft);color:var(--primary);border-left:4px solid var(--primary);border-radius:6px;padding:4px 6px;font-size:12px;margin-bottom:3px;cursor:pointer;word-break:break-word}
+  .chip small{display:block;opacity:.8}
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modal .card{width:100%;max-width:420px;padding:24px;max-height:94vh;overflow:auto}
+  .row{display:flex;gap:10px} .row>*{flex:1}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  ol{line-height:1.9;padding-left:20px}
+  code{background:var(--bg);padding:2px 6px;border-radius:6px}
+  .menu-btn{display:none}
+
+  @media(max-width:800px){
+    #app{flex-direction:column}
+    aside{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px;border-right:0;border-bottom:1px solid var(--line)}
+    aside .user{display:none} nav{display:flex;gap:4px;flex:1;overflow-x:auto} nav button{margin:0;white-space:nowrap}
+    main{padding:16px} h1{font-size:22px}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN / REGISTER -->
+<div id="auth">
+  <div class="card">
+    <div class="logo">✔ TaskSync Pro</div>
+    <div class="tabs">
+      <button id="tabLogin" class="active" onclick="setTab('login')">Login</button>
+      <button id="tabReg" onclick="setTab('register')">Register</button>
+    </div>
+    <label>Username</label>
+    <input id="u" autocomplete="username" autocapitalize="none">
+    <label>Password</label>
+    <input id="p" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
+    <div class="err" id="authErr"></div>
+    <button class="btn" style="width:100%;margin-top:8px" id="authBtn" onclick="submitAuth()">Login</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="logo">✔ TaskSync Pro</div>
+    <div class="user"><div class="avatar" id="avatar">U</div><div><div id="uname" style="font-weight:600"></div><div class="sub" style="font-size:12px;margin:0">My schedule</div></div></div>
+    <nav>
+      <button data-v="dash" class="active" onclick="show('dash')">📊 Dashboard</button>
+      <button data-v="time" onclick="show('time')">🗓️ Timetable</button>
+      <button data-v="tg" onclick="show('tg')">🔔 Telegram</button>
+    </nav>
+    <button class="btn ghost" style="margin-top:auto" onclick="logout()">Logout</button>
+  </aside>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="v-dash">
+      <div class="head">
+        <div><h1>My Dashboard</h1><div class="sub" id="todayLabel"></div></div>
+        <button class="btn" onclick="openModal()">+ Add Task</button>
+      </div>
+      <div class="stats">
+        <div class="card stat"><div class="ico" style="background:#3b82f6">☰</div><div><b id="sTotal">0</b><span>Tasks this week</span></div></div>
+        <div class="card stat"><div class="ico" style="background:var(--green)">✓</div><div><b id="sDone">0</b><span>Done today</span></div></div>
+        <div class="card stat"><div class="ico" style="background:var(--amber)">⏱</div><div><b id="sLeft">0</b><span>Remaining today</span></div></div>
+      </div>
+      <div class="card">
+        <div class="pad"><b style="font-size:18px">Today's Tasks</b></div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Time</th><th>Task</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="todayBody"></tbody>
+        </table></div>
+        <div class="empty hidden" id="todayEmpty">No tasks today. Add some in the Timetable.</div>
+      </div>
+    </section>
+
+    <!-- Timetable -->
+    <section id="v-time" class="hidden">
+      <div class="head">
+        <div><h1>Weekly Timetable</h1><div class="sub">Monday to Sunday. Click any slot to add a task there.</div></div>
+        <button class="btn" onclick="openModal()">+ Add Task</button>
+      </div>
+      <div class="card tablewrap"><div class="grid" id="grid"></div></div>
+    </section>
+
+    <!-- Telegram -->
+    <section id="v-tg" class="hidden">
+      <div class="head"><div><h1>Telegram Reminders</h1><div class="sub">Get a message before each task starts.</div></div></div>
+      <div class="card pad" style="max-width:560px">
+        <div id="tgStatus" style="margin-bottom:12px"></div>
+        <div id="tgOff">
+          <ol>
+            <li>Press <b>Connect Telegram</b> below.</li>
+            <li>Telegram opens. Press <b>Start</b> in the bot chat.</li>
+            <li>Come back here and refresh. Done.</li>
+          </ol>
+          <button class="btn" onclick="connectTg()">Connect Telegram</button>
+          <div class="err" id="tgErr"></div>
+        </div>
+        <div id="tgOn" class="hidden">
+          <button class="btn" onclick="testTg()">Send test message</button>
+          <button class="btn ghost" onclick="unlinkTg()">Disconnect</button>
+          <p class="sub">Tip: send <code>/today</code> to the bot to see today's tasks.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Task modal -->
+<div id="modal" class="modal hidden">
+  <div class="card">
+    <h2 id="mTitle" style="margin:0 0 4px">Add Task</h2>
+    <label>Task title</label><input id="fTitle" maxlength="120">
+    <label>Day</label>
+    <select id="fDay"></select>
+    <div class="row">
+      <div><label>Start time</label><input id="fStart" type="time" value="08:00"></div>
+      <div><label>End time (optional)</label><input id="fEnd" type="time"></div>
+    </div>
+    <label>Remind me before start</label>
+    <select id="fRemind">
+      <option value="0">At start time</option><option value="5">5 minutes</option>
+      <option value="10" selected>10 minutes</option><option value="15">15 minutes</option>
+      <option value="30">30 minutes</option><option value="60">1 hour</option>
+    </select>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)" id="allDayRow">
+      <input type="checkbox" id="fAll" style="width:auto"> Repeat for every day (Mon–Sun)
+    </label>
+    <div class="err" id="mErr"></div>
+    <div class="actions">
+      <button class="btn danger hidden" id="mDel" onclick="delTask()">Delete</button>
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveTask()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const SHORT=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let token=localStorage.getItem('ts_token'), mode='login', state={tasks:[],doneToday:[],today:{dow:0}}, editId=null;
+
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path,method='GET',body){
+  const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===401&&token){logout();throw new Error(data.error||'Logged out');}
+  if(!r.ok)throw new Error(data.error||'Something went wrong');
+  return data;
+}
+
+/* auth */
+function setTab(m){
+  mode=m;
+  $('tabLogin').classList.toggle('active',m==='login');
+  $('tabReg').classList.toggle('active',m==='register');
+  $('authBtn').textContent=m==='login'?'Login':'Create account';
+  $('p').autocomplete=m==='login'?'current-password':'new-password';
+  $('authErr').textContent='';
+}
+async function submitAuth(){
+  $('authErr').textContent='';
+  try{
+    const d=await api('/'+mode,'POST',{username:$('u').value,password:$('p').value});
+    token=d.token; localStorage.setItem('ts_token',token);
+    $('p').value=''; start(d.username);
+  }catch(e){$('authErr').textContent=e.message;}
+}
+function logout(){
+  token=null; localStorage.removeItem('ts_token');
+  $('app').classList.add('hidden'); $('auth').classList.remove('hidden');
+}
+async function start(username){
+  $('auth').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('uname').textContent='@'+username; $('avatar').textContent=username[0];
+  $('fDay').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+  await load(); loadTg();
+}
+
+/* data */
+async function load(){
+  state=await api('/tasks');
+  render();
+}
+function render(){
+  const {tasks,doneToday,today}=state;
+  const todays=tasks.filter(t=>t.day_of_week===today.dow);
+  const done=todays.filter(t=>doneToday.includes(t.id)).length;
+  $('todayLabel').textContent=DAYS[today.dow]+', '+today.date;
+  $('sTotal').textContent=tasks.length; $('sDone').textContent=done; $('sLeft').textContent=todays.length-done;
+
+  $('todayBody').innerHTML=todays.map(t=>{
+    const d=doneToday.includes(t.id);
+    return `<tr>
+      <td>${t.start_time}${t.end_time?'–'+t.end_time:''}</td>
+      <td><b>${esc(t.title)}</b></td>
+      <td><span class="badge ${d?'b-done':'b-pending'}">${d?'DONE':'PENDING'}</span></td>
+      <td><button class="btn sm ${d?'ghost':''}" onclick="toggle('${t.id}')">${d?'Undo':'Mark done'}</button></td></tr>`;
+  }).join('');
+  $('todayEmpty').classList.toggle('hidden',todays.length>0);
+  renderGrid();
+}
+function renderGrid(){
+  const hours=state.tasks.map(t=>parseInt(t.start_time));
+  const from=Math.min(6,...hours), to=Math.max(22,...hours);
+  let h='<div class="h"></div>'+SHORT.map((d,i)=>`<div class="h ${i===state.today.dow?'today':''}">${d}</div>`).join('');
+  for(let hr=from;hr<=to;hr++){
+    const hh=String(hr).padStart(2,'0');
+    h+=`<div class="t">${hh}:00</div>`;
+    for(let d=0;d<7;d++){
+      const items=state.tasks.filter(t=>t.day_of_week===d&&parseInt(t.start_time)===hr);
+      h+=`<div class="cell" onclick="openModal(null,${d},'${hh}:00')">`+items.map(t=>
+        `<div class="chip" onclick="event.stopPropagation();openModal('${t.id}')"><b>${t.start_time}${t.end_time?'–'+t.end_time:''}</b><small>${esc(t.title)}</small></div>`).join('')+'</div>';
+    }
+  }
+  $('grid').innerHTML=h;
+}
+async function toggle(id){await api(`/tasks/${id}/toggle`,'POST'); await load();}
+
+/* modal */
+function openModal(id,day,time){
+  editId=id||null; $('mErr').textContent='';
+  const t=id?state.tasks.find(x=>x.id===id):null;
+  $('mTitle').textContent=t?'Edit Task':'Add Task';
+  $('fTitle').value=t?t.title:'';
+  $('fDay').value=t?t.day_of_week:(day??state.today.dow);
+  $('fStart').value=t?t.start_time:(time||'08:00');
+  $('fEnd').value=t?(t.end_time||''):'';
+  $('fRemind').value=t?t.remind_before:10;
+  $('fAll').checked=false;
+  $('allDayRow').classList.toggle('hidden',!!t);
+  $('mDel').classList.toggle('hidden',!t);
+  $('modal').classList.remove('hidden');
+  $('fTitle').focus();
+}
+function closeModal(){$('modal').classList.add('hidden');}
+async function saveTask(){
+  const base={title:$('fTitle').value,start_time:$('fStart').value,end_time:$('fEnd').value,remind_before:$('fRemind').value};
+  try{
+    if(editId) await api('/tasks/'+editId,'PUT',{...base,day_of_week:$('fDay').value});
+    else if($('fAll').checked) for(let d=0;d<7;d++) await api('/tasks','POST',{...base,day_of_week:d});
+    else await api('/tasks','POST',{...base,day_of_week:$('fDay').value});
+    closeModal(); await load();
+  }catch(e){$('mErr').textContent=e.message;}
+}
+async function delTask(){
+  if(!confirm('Delete this task?'))return;
+  await api('/tasks/'+editId,'DELETE'); closeModal(); await load();
+}
+
+/* views */
+function show(v){
+  ['dash','time','tg'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+  if(v==='tg')loadTg();
+}
+
+/* telegram */
+async function loadTg(){
+  try{
+    const me=await api('/me');
+    $('tgStatus').innerHTML=me.telegramLinked?'<span class="badge b-done">CONNECTED</span>':'<span class="badge b-pending">NOT CONNECTED</span>';
+    $('tgOff').classList.toggle('hidden',me.telegramLinked);
+    $('tgOn').classList.toggle('hidden',!me.telegramLinked);
+  }catch{}
+}
+async function connectTg(){
+  $('tgErr').textContent='';
+  try{const d=await api('/telegram/link','POST'); window.open(d.link,'_blank');}
+  catch(e){$('tgErr').textContent=e.message;}
+}
+async function testTg(){try{await api('/telegram/test','POST');alert('Sent! Check Telegram.');}catch(e){alert(e.message);}}
+async function unlinkTg(){await api('/telegram/unlink','POST'); loadTg();}
+
+/* boot */
+if(token){api('/me').then(m=>start(m.username)).catch(()=>{});}
+</script>
+</body>
+</html>

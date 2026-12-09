@@ -2,80 +2,139 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
 <title>TaskSync Pro</title>
 <style>
   :root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--primary:#4f46e5;--primary-soft:#e0e7ff;--green:#10b981;--amber:#f59e0b;--red:#ef4444;}
   @media (prefers-color-scheme: dark){:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--line:#334155;--primary:#818cf8;--primary-soft:#312e81;}}
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
   button,input,select{font:inherit;color:inherit}
   .hidden{display:none!important}
-  .btn{background:var(--primary);color:#fff;border:0;padding:10px 18px;border-radius:10px;font-weight:600;cursor:pointer}
+  .btn{background:var(--primary);color:#fff;border:0;padding:10px 18px;border-radius:10px;font-weight:600;cursor:pointer;min-height:40px}
   .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
   .btn.danger{background:var(--red)}
-  .btn.sm{padding:6px 12px;font-size:13px}
-  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .btn.sm{padding:6px 12px;font-size:13px;min-height:34px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;min-height:42px}
   label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
   .card{background:var(--card);border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
   .err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
 
   /* auth */
-  #auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  #auth{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
   #auth .card{width:100%;max-width:380px;padding:28px}
-  .logo{font-size:24px;font-weight:800;color:var(--primary)}
+  .logo{font-size:22px;font-weight:800;color:var(--primary)}
   .tabs{display:flex;gap:6px;margin:18px 0 4px}
-  .tabs button{flex:1;padding:9px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted)}
+  .tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted)}
   .tabs button.active{background:var(--primary-soft);color:var(--primary)}
 
-  /* app layout */
+  /* layout (desktop) */
   #app{display:flex;min-height:100vh}
-  aside{width:250px;padding:20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;background:var(--card)}
+  .topbar{display:none}
+  aside{width:250px;padding:20px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;background:var(--card);flex-shrink:0}
   .user{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--bg)}
   .avatar{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;text-transform:uppercase}
-  nav button{width:100%;text-align:left;padding:12px 14px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);margin-bottom:4px}
+  nav button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);margin-bottom:4px}
   nav button.active{background:var(--primary-soft);color:var(--primary)}
+  nav .i{font-size:18px}
   main{flex:1;padding:28px;min-width:0}
   .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px}
   h1{margin:0;font-size:28px} .sub{color:var(--muted);margin-top:4px}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
   .stat{padding:18px;display:flex;gap:14px;align-items:center}
-  .ico{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px}
+  .ico{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex-shrink:0}
   .stat b{font-size:26px;display:block} .stat span{color:var(--muted);font-size:14px}
+  .fab{display:none}
 
   table{width:100%;border-collapse:collapse}
   th{background:var(--bg);text-align:left;padding:12px 18px;font-size:14px;color:var(--muted);font-weight:600}
   td{padding:14px 18px;border-top:1px solid var(--line)}
-  .badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+  .badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;display:inline-block}
   .b-pending{background:#fef3c7;color:#b45309} .b-done{background:#d1fae5;color:#047857}
   .tablewrap{overflow-x:auto}
   .empty{padding:30px;text-align:center;color:var(--muted)}
   .pad{padding:22px}
 
-  /* timetable */
+  /* timetable controls */
+  .ttbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .ttbar select{width:auto;min-width:130px}
+  .ttbar .grow{flex:1}
+  .weeklabel{font-weight:700;margin-bottom:12px}
+
+  /* desktop grid */
   .grid{display:grid;grid-template-columns:64px repeat(7,minmax(120px,1fr));min-width:960px}
   .grid>div{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:54px}
-  .grid .h{background:var(--bg);font-weight:700;font-size:14px;text-align:center;padding:10px 4px;min-height:0;border-top:0}
+  .grid .h{background:var(--bg);font-weight:700;font-size:14px;text-align:center;padding:8px 4px;min-height:0;border-top:0}
+  .grid .h small{display:block;font-weight:500;color:var(--muted)}
   .grid .h.today{color:var(--primary);background:var(--primary-soft)}
   .grid .t{font-size:12px;color:var(--muted);text-align:right;padding:6px}
   .grid .cell{cursor:pointer} .grid .cell:hover{background:var(--primary-soft)}
   .chip{background:var(--primary-soft);color:var(--primary);border-left:4px solid var(--primary);border-radius:6px;padding:4px 6px;font-size:12px;margin-bottom:3px;cursor:pointer;word-break:break-word}
-  .chip small{display:block;opacity:.8}
+  .chip small{display:block;opacity:.85}
+  .chip.once{background:#fef3c7;color:#b45309;border-left-color:var(--amber)}
+  .chip.done{opacity:.55;text-decoration:line-through}
+  .legend{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* mobile day view */
+  .daytabs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+  .daytabs button{border:0;border-radius:12px;background:var(--card);padding:8px 0;cursor:pointer;font-size:12px;color:var(--muted);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .daytabs button b{display:block;font-size:17px;color:var(--text);margin-top:2px}
+  .daytabs button.active{background:var(--primary);color:#fff}
+  .daytabs button.active b{color:#fff}
+  .daytabs button.istoday:not(.active){outline:2px solid var(--primary-soft)}
+  .dayview .slot{display:flex;border-top:1px solid var(--line);min-height:54px}
+  .dayview .slot .t{width:54px;font-size:12px;color:var(--muted);padding:8px 8px 0 0;text-align:right;flex-shrink:0}
+  .dayview .slot .cell{flex:1;padding:4px;cursor:pointer;border-left:1px solid var(--line)}
+  .dayview .chip{font-size:14px;padding:8px 10px}
 
   /* modal */
-  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-  .modal .card{width:100%;max-width:420px;padding:24px;max-height:94vh;overflow:auto}
-  .row{display:flex;gap:10px} .row>*{flex:1}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal .card{width:100%;max-width:420px;padding:24px;max-height:92vh;overflow:auto}
+  .row{display:flex;gap:10px} .row>*{flex:1;min-width:0}
   .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
   ol{line-height:1.9;padding-left:20px}
   code{background:var(--bg);padding:2px 6px;border-radius:6px}
-  .menu-btn{display:none}
 
+  /* ================= MOBILE ================= */
   @media(max-width:800px){
     #app{flex-direction:column}
-    aside{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px;border-right:0;border-bottom:1px solid var(--line)}
-    aside .user{display:none} nav{display:flex;gap:4px;flex:1;overflow-x:auto} nav button{margin:0;white-space:nowrap}
-    main{padding:16px} h1{font-size:22px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+    aside{position:fixed;left:0;right:0;bottom:0;width:100%;z-index:10;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);gap:0;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+    aside .logo,aside .user,aside>.btn{display:none}
+    nav{display:flex;gap:4px;width:100%}
+    nav button{flex:1;flex-direction:column;gap:2px;padding:8px 4px;margin:0;font-size:12px;text-align:center;justify-content:center}
+    main{padding:16px;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+    h1{font-size:22px}
+    .head{margin-bottom:14px}
+    .head .btn{display:none}
+    .fab{display:flex;position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--primary);color:#fff;font-size:30px;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(79,70,229,.45);z-index:9;cursor:pointer;padding:0}
+
+    .stats{gap:8px}
+    .stat{flex-direction:column;text-align:center;padding:12px 6px;gap:6px}
+    .ico{display:none}
+    .stat b{font-size:24px} .stat span{font-size:12px}
+
+    /* today's table becomes cards */
+    thead{display:none}
+    table,tbody{display:block}
+    tr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+    td{padding:0;border:0;display:block}
+    td.c-title{grid-column:1;grid-row:1;font-size:16px}
+    td.c-time{grid-column:1;grid-row:2;color:var(--muted);font-size:13px}
+    td.c-stat{grid-column:2;grid-row:1;justify-self:end}
+    td.c-act{grid-column:2;grid-row:2;justify-self:end}
+
+    .ttbar select{flex:1;min-width:0}
+    .ttbar .nav-arrow{flex:0 0 44px;padding:0}
+
+    /* modal becomes bottom sheet */
+    .modal{align-items:flex-end;padding:0}
+    .modal .card{max-width:none;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:90vh}
+    .actions .btn{flex:1}
+    #auth .card{padding:22px}
   }
 </style>
 </head>
@@ -90,7 +149,7 @@
       <button id="tabReg" onclick="setTab('register')">Register</button>
     </div>
     <label>Username</label>
-    <input id="u" autocomplete="username" autocapitalize="none">
+    <input id="u" autocomplete="username" autocapitalize="none" autocorrect="off">
     <label>Password</label>
     <input id="p" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
     <div class="err" id="authErr"></div>
@@ -100,13 +159,21 @@
 
 <!-- APP -->
 <div id="app" class="hidden">
+  <div class="topbar">
+    <div class="logo">✔ TaskSync Pro</div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="sub" style="margin:0" id="uname2"></span>
+      <button class="btn ghost sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
   <aside>
     <div class="logo">✔ TaskSync Pro</div>
     <div class="user"><div class="avatar" id="avatar">U</div><div><div id="uname" style="font-weight:600"></div><div class="sub" style="font-size:12px;margin:0">My schedule</div></div></div>
     <nav>
-      <button data-v="dash" class="active" onclick="show('dash')">📊 Dashboard</button>
-      <button data-v="time" onclick="show('time')">🗓️ Timetable</button>
-      <button data-v="tg" onclick="show('tg')">🔔 Telegram</button>
+      <button data-v="dash" class="active" onclick="show('dash')"><span class="i">📊</span><span>Dashboard</span></button>
+      <button data-v="time" onclick="show('time')"><span class="i">🗓️</span><span>Timetable</span></button>
+      <button data-v="tg" onclick="show('tg')"><span class="i">🔔</span><span>Telegram</span></button>
     </nav>
     <button class="btn ghost" style="margin-top:auto" onclick="logout()">Logout</button>
   </aside>
@@ -119,27 +186,42 @@
         <button class="btn" onclick="openModal()">+ Add Task</button>
       </div>
       <div class="stats">
-        <div class="card stat"><div class="ico" style="background:#3b82f6">☰</div><div><b id="sTotal">0</b><span>Tasks this week</span></div></div>
+        <div class="card stat"><div class="ico" style="background:#3b82f6">☰</div><div><b id="sTotal">0</b><span>This week</span></div></div>
         <div class="card stat"><div class="ico" style="background:var(--green)">✓</div><div><b id="sDone">0</b><span>Done today</span></div></div>
-        <div class="card stat"><div class="ico" style="background:var(--amber)">⏱</div><div><b id="sLeft">0</b><span>Remaining today</span></div></div>
+        <div class="card stat"><div class="ico" style="background:var(--amber)">⏱</div><div><b id="sLeft">0</b><span>Left today</span></div></div>
       </div>
       <div class="card">
-        <div class="pad"><b style="font-size:18px">Today's Tasks</b></div>
+        <div class="pad" style="padding-bottom:12px"><b style="font-size:18px">Today's Tasks</b></div>
         <div class="tablewrap"><table>
           <thead><tr><th>Time</th><th>Task</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="todayBody"></tbody>
         </table></div>
-        <div class="empty hidden" id="todayEmpty">No tasks today. Add some in the Timetable.</div>
+        <div class="empty hidden" id="todayEmpty">No tasks today. Tap + to add one.</div>
       </div>
     </section>
 
     <!-- Timetable -->
     <section id="v-time" class="hidden">
       <div class="head">
-        <div><h1>Weekly Timetable</h1><div class="sub">Monday to Sunday. Click any slot to add a task there.</div></div>
+        <div><h1>Timetable</h1><div class="sub">Pick a month and year, then browse week by week.</div></div>
         <button class="btn" onclick="openModal()">+ Add Task</button>
       </div>
-      <div class="card tablewrap"><div class="grid" id="grid"></div></div>
+
+      <div class="ttbar">
+        <button class="btn ghost nav-arrow" onclick="shiftWeek(-1)" aria-label="Previous week">‹</button>
+        <select id="selMonth" onchange="jumpMonth()" aria-label="Month"></select>
+        <select id="selYear" onchange="jumpMonth()" aria-label="Year"></select>
+        <button class="btn ghost nav-arrow" onclick="shiftWeek(1)" aria-label="Next week">›</button>
+        <button class="btn ghost" onclick="goToday()">Today</button>
+      </div>
+      <div class="weeklabel" id="weekLabel"></div>
+
+      <div id="deskWrap" class="card tablewrap"><div class="grid" id="grid"></div></div>
+      <div id="mobWrap" class="hidden">
+        <div class="daytabs" id="dayTabs"></div>
+        <div class="card dayview" id="dayView"></div>
+      </div>
+      <div class="legend"><span><i style="background:#c7d2fe"></i>Repeats every week</span><span><i style="background:#fde68a"></i>One date only</span></div>
     </section>
 
     <!-- Telegram -->
@@ -151,9 +233,10 @@
           <ol>
             <li>Press <b>Connect Telegram</b> below.</li>
             <li>Telegram opens. Press <b>Start</b> in the bot chat.</li>
-            <li>Come back here and refresh. Done.</li>
+            <li>Come back here. Done.</li>
           </ol>
           <button class="btn" onclick="connectTg()">Connect Telegram</button>
+          <button class="btn ghost" onclick="loadTg()">I pressed Start</button>
           <div class="err" id="tgErr"></div>
         </div>
         <div id="tgOn" class="hidden">
@@ -164,15 +247,26 @@
       </div>
     </section>
   </main>
+
+  <button class="fab" onclick="openModal()" aria-label="Add task">+</button>
 </div>
 
 <!-- Task modal -->
-<div id="modal" class="modal hidden">
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()">
   <div class="card">
     <h2 id="mTitle" style="margin:0 0 4px">Add Task</h2>
-    <label>Task title</label><input id="fTitle" maxlength="120">
-    <label>Day</label>
-    <select id="fDay"></select>
+    <label>Task title</label><input id="fTitle" maxlength="120" placeholder="e.g. Study English">
+
+    <label>Repeat</label>
+    <select id="fRepeat" onchange="syncRepeat()">
+      <option value="once">One date only</option>
+      <option value="weekly">Every week on a day</option>
+      <option value="daily">Every day (Mon–Sun)</option>
+    </select>
+
+    <div id="rowDate"><label>Date</label><input id="fDate" type="date"></div>
+    <div id="rowDay" class="hidden"><label>Day of week</label><select id="fDay"></select></div>
+
     <div class="row">
       <div><label>Start time</label><input id="fStart" type="time" value="08:00"></div>
       <div><label>End time (optional)</label><input id="fEnd" type="time"></div>
@@ -183,9 +277,6 @@
       <option value="10" selected>10 minutes</option><option value="15">15 minutes</option>
       <option value="30">30 minutes</option><option value="60">1 hour</option>
     </select>
-    <label style="display:flex;gap:8px;align-items:center;color:var(--text)" id="allDayRow">
-      <input type="checkbox" id="fAll" style="width:auto"> Repeat for every day (Mon–Sun)
-    </label>
     <div class="err" id="mErr"></div>
     <div class="actions">
       <button class="btn danger hidden" id="mDel" onclick="delTask()">Delete</button>
@@ -198,10 +289,25 @@
 <script>
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const SHORT=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-let token=localStorage.getItem('ts_token'), mode='login', state={tasks:[],doneToday:[],today:{dow:0}}, editId=null;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MON3=MONTHS.map(m=>m.slice(0,3));
+let token=localStorage.getItem('ts_token'), mode='login', editId=null;
+let state={tasks:[],doneToday:[],today:{dow:0,date:'2026-01-01'}};
+let anchor=null, selDay=0;           // anchor = any date inside the week being viewed
+const mq=window.matchMedia('(max-width:800px)');
 
 const $=(id)=>document.getElementById(id);
 const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- date helpers (all as YYYY-MM-DD strings, no timezone surprises) ---- */
+const pd=(s)=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
+const fd=(d)=>d.toISOString().slice(0,10);
+const addDays=(s,n)=>{const d=pd(s);d.setUTCDate(d.getUTCDate()+n);return fd(d);};
+const mondayOf=(s)=>addDays(s,-((pd(s).getUTCDay()+6)%7));
+const parts=(s)=>{const [y,m,d]=s.split('-').map(Number);return {y,m,d};};
+const weekDates=()=>{const m=mondayOf(anchor);return [0,1,2,3,4,5,6].map(i=>addDays(m,i));};
+const dowOf=(s)=>(pd(s).getUTCDay()+6)%7;
+const taskOn=(t,date)=>t.task_date?t.task_date===date:t.day_of_week===dowOf(date);
 
 async function api(path,method='GET',body){
   const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
@@ -211,7 +317,7 @@ async function api(path,method='GET',body){
   return data;
 }
 
-/* auth */
+/* ---- auth ---- */
 function setTab(m){
   mode=m;
   $('tabLogin').classList.toggle('active',m==='login');
@@ -234,74 +340,155 @@ function logout(){
 }
 async function start(username){
   $('auth').classList.add('hidden'); $('app').classList.remove('hidden');
-  $('uname').textContent='@'+username; $('avatar').textContent=username[0];
+  $('uname').textContent='@'+username; $('uname2').textContent='@'+username; $('avatar').textContent=username[0];
   $('fDay').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
   await load(); loadTg();
 }
 
-/* data */
+/* ---- data ---- */
 async function load(){
   state=await api('/tasks');
+  if(!anchor){anchor=state.today.date; selDay=state.today.dow;}
   render();
 }
 function render(){
   const {tasks,doneToday,today}=state;
-  const todays=tasks.filter(t=>t.day_of_week===today.dow);
+  const todays=tasks.filter(t=>taskOn(t,today.date)).sort((a,b)=>a.start_time.localeCompare(b.start_time));
   const done=todays.filter(t=>doneToday.includes(t.id)).length;
+  const wk=[0,1,2,3,4,5,6].map(i=>addDays(mondayOf(today.date),i));
+  const weekCount=wk.reduce((n,d)=>n+tasks.filter(t=>taskOn(t,d)).length,0);
   $('todayLabel').textContent=DAYS[today.dow]+', '+today.date;
-  $('sTotal').textContent=tasks.length; $('sDone').textContent=done; $('sLeft').textContent=todays.length-done;
+  $('sTotal').textContent=weekCount; $('sDone').textContent=done; $('sLeft').textContent=todays.length-done;
 
   $('todayBody').innerHTML=todays.map(t=>{
     const d=doneToday.includes(t.id);
     return `<tr>
-      <td>${t.start_time}${t.end_time?'–'+t.end_time:''}</td>
-      <td><b>${esc(t.title)}</b></td>
-      <td><span class="badge ${d?'b-done':'b-pending'}">${d?'DONE':'PENDING'}</span></td>
-      <td><button class="btn sm ${d?'ghost':''}" onclick="toggle('${t.id}')">${d?'Undo':'Mark done'}</button></td></tr>`;
+      <td class="c-time">${t.start_time}${t.end_time?'–'+t.end_time:''}</td>
+      <td class="c-title"><b>${esc(t.title)}</b></td>
+      <td class="c-stat"><span class="badge ${d?'b-done':'b-pending'}">${d?'DONE':'PENDING'}</span></td>
+      <td class="c-act"><button class="btn sm ${d?'ghost':''}" onclick="toggle('${t.id}')">${d?'Undo':'Mark done'}</button></td></tr>`;
   }).join('');
   $('todayEmpty').classList.toggle('hidden',todays.length>0);
-  renderGrid();
+  renderTimetable();
 }
-function renderGrid(){
-  const hours=state.tasks.map(t=>parseInt(t.start_time));
-  const from=Math.min(6,...hours), to=Math.max(22,...hours);
-  let h='<div class="h"></div>'+SHORT.map((d,i)=>`<div class="h ${i===state.today.dow?'today':''}">${d}</div>`).join('');
+
+/* ---- timetable ---- */
+function renderTimetable(){
+  if(!anchor)return;
+  const dates=weekDates();
+  const {y,m}=parts(anchor);
+  const ty=parts(state.today.date).y;
+
+  // month + year selectors
+  $('selMonth').innerHTML=MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1===m?'selected':''}>${n}</option>`).join('');
+  const y0=Math.min(ty-1,y), y1=Math.max(ty+5,y);
+  let yo=''; for(let k=y0;k<=y1;k++)yo+=`<option value="${k}" ${k===y?'selected':''}>${k}</option>`;
+  $('selYear').innerHTML=yo;
+
+  const a=parts(dates[0]), b=parts(dates[6]);
+  $('weekLabel').textContent=`${MON3[a.m-1]} ${a.d}${a.y!==b.y?', '+a.y:''} – ${MON3[b.m-1]} ${b.d}, ${b.y}`;
+
+  const mobile=mq.matches;
+  $('deskWrap').classList.toggle('hidden',mobile);
+  $('mobWrap').classList.toggle('hidden',!mobile);
+  mobile?renderDay(dates):renderGrid(dates);
+}
+function hourRange(dates){
+  const hrs=[];
+  state.tasks.forEach(t=>{if(dates.some(d=>taskOn(t,d)))hrs.push(parseInt(t.start_time));});
+  return [Math.min(6,...hrs),Math.max(22,...hrs)];
+}
+function chip(t,date){
+  const isToday=date===state.today.date;
+  const done=isToday&&state.doneToday.includes(t.id);
+  return `<div class="chip ${t.task_date?'once':''} ${done?'done':''}" onclick="event.stopPropagation();openModal('${t.id}')"><b>${done?'✓ ':''}${t.start_time}${t.end_time?'–'+t.end_time:''}</b><small>${esc(t.title)}</small></div>`;
+}
+function renderGrid(dates){
+  const [from,to]=hourRange(dates);
+  let h='<div class="h"></div>'+dates.map((d,i)=>{
+    const p=parts(d);
+    return `<div class="h ${d===state.today.date?'today':''}">${SHORT[i]}<small>${p.d} ${MON3[p.m-1]}</small></div>`;
+  }).join('');
   for(let hr=from;hr<=to;hr++){
     const hh=String(hr).padStart(2,'0');
     h+=`<div class="t">${hh}:00</div>`;
-    for(let d=0;d<7;d++){
-      const items=state.tasks.filter(t=>t.day_of_week===d&&parseInt(t.start_time)===hr);
-      h+=`<div class="cell" onclick="openModal(null,${d},'${hh}:00')">`+items.map(t=>
-        `<div class="chip" onclick="event.stopPropagation();openModal('${t.id}')"><b>${t.start_time}${t.end_time?'–'+t.end_time:''}</b><small>${esc(t.title)}</small></div>`).join('')+'</div>';
-    }
+    dates.forEach(d=>{
+      const items=state.tasks.filter(t=>taskOn(t,d)&&parseInt(t.start_time)===hr);
+      h+=`<div class="cell" onclick="openModal(null,'${d}','${hh}:00')">${items.map(t=>chip(t,d)).join('')}</div>`;
+    });
   }
   $('grid').innerHTML=h;
 }
+function renderDay(dates){
+  const sel=dates[selDay]||dates[0];
+  $('dayTabs').innerHTML=dates.map((d,i)=>{
+    const cls=[i===selDay?'active':'',d===state.today.date?'istoday':''].join(' ');
+    return `<button class="${cls}" onclick="pickDay(${i})">${SHORT[i]}<b>${parts(d).d}</b></button>`;
+  }).join('');
+  const [from,to]=hourRange([sel]);
+  let h='';
+  for(let hr=from;hr<=to;hr++){
+    const hh=String(hr).padStart(2,'0');
+    const items=state.tasks.filter(t=>taskOn(t,sel)&&parseInt(t.start_time)===hr);
+    h+=`<div class="slot"><div class="t">${hh}:00</div><div class="cell" onclick="openModal(null,'${sel}','${hh}:00')">${items.map(t=>chip(t,sel)).join('')}</div></div>`;
+  }
+  $('dayView').innerHTML=h;
+}
+function pickDay(i){selDay=i; renderTimetable();}
+function shiftWeek(n){anchor=addDays(anchor,n*7); renderTimetable();}
+function jumpMonth(){
+  const m=String($('selMonth').value).padStart(2,'0'), y=$('selYear').value;
+  anchor=`${y}-${m}-01`; selDay=0; renderTimetable();
+}
+function goToday(){anchor=state.today.date; selDay=state.today.dow; renderTimetable();}
+mq.addEventListener('change',renderTimetable);
+
 async function toggle(id){await api(`/tasks/${id}/toggle`,'POST'); await load();}
 
-/* modal */
-function openModal(id,day,time){
+/* ---- modal ---- */
+function syncRepeat(){
+  const r=$('fRepeat').value;
+  $('rowDate').classList.toggle('hidden',r!=='once');
+  $('rowDay').classList.toggle('hidden',r!=='weekly');
+}
+function openModal(id,date,time){
   editId=id||null; $('mErr').textContent='';
   const t=id?state.tasks.find(x=>x.id===id):null;
   $('mTitle').textContent=t?'Edit Task':'Add Task';
   $('fTitle').value=t?t.title:'';
-  $('fDay').value=t?t.day_of_week:(day??state.today.dow);
+  $('fRepeat').options[2].disabled=!!t;           // "every day" only when creating
+  $('fRepeat').value=t?(t.task_date?'once':'weekly'):'once';
+  $('fDate').value=t?(t.task_date||''):(date||defaultDate());
+  $('fDay').value=t?t.day_of_week:(date?dowOf(date):state.today.dow);
   $('fStart').value=t?t.start_time:(time||'08:00');
   $('fEnd').value=t?(t.end_time||''):'';
   $('fRemind').value=t?t.remind_before:10;
-  $('fAll').checked=false;
-  $('allDayRow').classList.toggle('hidden',!!t);
   $('mDel').classList.toggle('hidden',!t);
+  syncRepeat();
   $('modal').classList.remove('hidden');
-  $('fTitle').focus();
+  if(!mq.matches)$('fTitle').focus();
+}
+const timetableOpen=()=>!$('v-time').classList.contains('hidden');
+function defaultDate(){
+  if(!timetableOpen())return state.today.date;
+  const w=weekDates();
+  return mq.matches?w[selDay]:(w.includes(state.today.date)?state.today.date:w[0]);
 }
 function closeModal(){$('modal').classList.add('hidden');}
 async function saveTask(){
   const base={title:$('fTitle').value,start_time:$('fStart').value,end_time:$('fEnd').value,remind_before:$('fRemind').value};
+  const r=$('fRepeat').value;
   try{
-    if(editId) await api('/tasks/'+editId,'PUT',{...base,day_of_week:$('fDay').value});
-    else if($('fAll').checked) for(let d=0;d<7;d++) await api('/tasks','POST',{...base,day_of_week:d});
-    else await api('/tasks','POST',{...base,day_of_week:$('fDay').value});
+    if(r==='once'){
+      if(!$('fDate').value)throw new Error('Please choose a date');
+      const body={...base,task_date:$('fDate').value};
+      editId?await api('/tasks/'+editId,'PUT',body):await api('/tasks','POST',body);
+    }else if(r==='weekly'){
+      const body={...base,task_date:null,day_of_week:$('fDay').value};
+      editId?await api('/tasks/'+editId,'PUT',body):await api('/tasks','POST',body);
+    }else{
+      for(let d=0;d<7;d++)await api('/tasks','POST',{...base,task_date:null,day_of_week:d});
+    }
     closeModal(); await load();
   }catch(e){$('mErr').textContent=e.message;}
 }
@@ -310,14 +497,16 @@ async function delTask(){
   await api('/tasks/'+editId,'DELETE'); closeModal(); await load();
 }
 
-/* views */
+/* ---- views ---- */
 function show(v){
   ['dash','time','tg'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
   if(v==='tg')loadTg();
+  if(v==='time')renderTimetable();
+  window.scrollTo(0,0);
 }
 
-/* telegram */
+/* ---- telegram ---- */
 async function loadTg(){
   try{
     const me=await api('/me');
@@ -334,7 +523,7 @@ async function connectTg(){
 async function testTg(){try{await api('/telegram/test','POST');alert('Sent! Check Telegram.');}catch(e){alert(e.message);}}
 async function unlinkTg(){await api('/telegram/unlink','POST'); loadTg();}
 
-/* boot */
+/* ---- boot ---- */
 if(token){api('/me').then(m=>start(m.username)).catch(()=>{});}
 </script>
 </body>

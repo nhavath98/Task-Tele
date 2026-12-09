@@ -92,7 +92,8 @@ async function handleUpdate(u) {
     if (!user) return send(chatId, 'Your account is not linked yet.');
     const now = nowIn(user.timezone || DEFAULT_TZ);
     const { data: tasks } = await db.from('tasks').select('title, start_time, end_time')
-      .eq('user_id', user.id).eq('day_of_week', now.dow).order('start_time');
+      .eq('user_id', user.id).eq('day_of_week', now.dow)
+      .or(`task_date.is.null,task_date.eq.${now.date}`).order('start_time');
     if (!tasks || !tasks.length) return send(chatId, `No tasks for ${DAYS[now.dow]}. 🎉`);
     const lines = tasks.map((t) => `• <b>${hhmm(t.start_time)}${t.end_time ? '–' + hhmm(t.end_time) : ''}</b>  ${esc(t.title)}`);
     return send(chatId, `📅 <b>${DAYS[now.dow]}</b>\n` + lines.join('\n'));
@@ -135,7 +136,8 @@ async function runReminders() {
   const { data: users } = await db.from('users').select('id, timezone, telegram_chat_id').not('telegram_chat_id', 'is', null);
   for (const user of users || []) {
     const now = nowIn(user.timezone || DEFAULT_TZ);
-    const { data: tasks } = await db.from('tasks').select('*').eq('user_id', user.id).eq('day_of_week', now.dow);
+    const { data: tasks } = await db.from('tasks').select('*').eq('user_id', user.id).eq('day_of_week', now.dow)
+      .or(`task_date.is.null,task_date.eq.${now.date}`);
     for (const t of tasks || []) {
       const start = toMin(t.start_time);
       const inWindow = now.minutes >= start - t.remind_before && now.minutes <= start;
@@ -206,20 +208,32 @@ app.post('/api/telegram/test', auth, wrap(async (req, res) => {
 /* ---------- tasks ---------- */
 function cleanTask(b) {
   const title = String(b.title || '').trim().slice(0, 120);
-  const day = Number(b.day_of_week);
   const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!title) return { error: 'Title is required' };
-  if (!(day >= 0 && day <= 6)) return { error: 'Invalid day' };
   if (!timeRe.test(b.start_time || '')) return { error: 'Invalid start time' };
   if (b.end_time && !timeRe.test(b.end_time)) return { error: 'Invalid end time' };
+
+  let day = Number(b.day_of_week);
+  let task_date = null;
+  if (b.task_date) {
+    const d = String(b.task_date);
+    const dt = new Date(d + 'T00:00:00Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(dt) || dt.toISOString().slice(0, 10) !== d) return { error: 'Invalid date' };
+    const y = dt.getUTCFullYear();
+    if (y < 2000 || y > 2100) return { error: 'Year must be between 2000 and 2100' };
+    task_date = d;
+    day = (dt.getUTCDay() + 6) % 7; // 0 = Monday
+  }
+  if (!(day >= 0 && day <= 6)) return { error: 'Invalid day' };
+
   const remind = Math.min(Math.max(parseInt(b.remind_before, 10) || 0, 0), 1440);
-  return { value: { title, day_of_week: day, start_time: b.start_time, end_time: b.end_time || null, remind_before: remind } };
+  return { value: { title, day_of_week: day, task_date, start_time: b.start_time, end_time: b.end_time || null, remind_before: remind } };
 }
 
 app.get('/api/tasks', auth, wrap(async (req, res) => {
   const { data: user } = await db.from('users').select('timezone').eq('id', req.user.id).single();
   const now = nowIn(user.timezone || DEFAULT_TZ);
-  const { data: tasks } = await db.from('tasks').select('id, title, day_of_week, start_time, end_time, remind_before')
+  const { data: tasks } = await db.from('tasks').select('id, title, day_of_week, task_date, start_time, end_time, remind_before')
     .eq('user_id', req.user.id).order('start_time');
   const ids = (tasks || []).map((t) => t.id);
   let doneToday = [];

@@ -90,6 +90,13 @@
   .dayview .slot .cell{flex:1;padding:4px;cursor:pointer;border-left:1px solid var(--line)}
   .dayview .chip{font-size:14px;padding:8px 10px}
 
+  /* team (admin) */
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filters select{width:auto;min-width:200px}
+  .filters input{flex:1;min-width:160px}
+  .who{color:var(--primary);font-weight:600}
+  .mob-only{display:none}
+
   /* modal */
   .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
   .modal .card{width:100%;max-width:420px;padding:24px;max-height:92vh;overflow:auto}
@@ -129,6 +136,15 @@
 
     .ttbar select{flex:1;min-width:0}
     .ttbar .nav-arrow{flex:0 0 44px;padding:0}
+
+    .filters select,.filters input{width:100%;flex:1 1 100%}
+    #teamBody tr{grid-template-columns:1fr auto}
+    #teamBody td.t-title{grid-column:1;grid-row:1;font-size:16px}
+    #teamBody td.t-who{grid-column:2;grid-row:1;justify-self:end}
+    #teamBody td.t-sched{grid-column:1;grid-row:2;color:var(--muted);font-size:13px}
+    #teamBody td.t-time{display:none}
+    #teamBody td.t-stat{grid-column:2;grid-row:2;justify-self:end}
+    .mob-only{display:inline}
 
     /* modal becomes bottom sheet */
     .modal{align-items:flex-end;padding:0}
@@ -173,6 +189,7 @@
     <nav>
       <button data-v="dash" class="active" onclick="show('dash')"><span class="i">📊</span><span>Dashboard</span></button>
       <button data-v="time" onclick="show('time')"><span class="i">🗓️</span><span>Timetable</span></button>
+      <button data-v="team" id="navTeam" class="hidden" onclick="show('team')"><span class="i">👥</span><span>Team</span></button>
       <button data-v="tg" onclick="show('tg')"><span class="i">🔔</span><span>Telegram</span></button>
     </nav>
     <button class="btn ghost" style="margin-top:auto" onclick="logout()">Logout</button>
@@ -222,6 +239,33 @@
         <div class="card dayview" id="dayView"></div>
       </div>
       <div class="legend"><span><i style="background:#c7d2fe"></i>Repeats every week</span><span><i style="background:#fde68a"></i>One date only</span></div>
+    </section>
+
+    <!-- Team (admin only) -->
+    <section id="v-team" class="hidden">
+      <div class="head">
+        <div><h1>Team Tasks</h1><div class="sub">Every task from every user. Admin only.</div></div>
+        <button class="btn ghost" onclick="loadTeam()">↻ Refresh</button>
+      </div>
+      <div class="stats">
+        <div class="card stat"><div class="ico" style="background:#3b82f6">☰</div><div><b id="tTotal">0</b><span>Total tasks</span></div></div>
+        <div class="card stat"><div class="ico" style="background:var(--green)">✓</div><div><b id="tDone">0</b><span>Done today</span></div></div>
+        <div class="card stat"><div class="ico" style="background:var(--amber)">⏱</div><div><b id="tLeft">0</b><span>Pending today</span></div></div>
+      </div>
+      <div class="card">
+        <div class="pad" style="padding-bottom:14px">
+          <div class="filters">
+            <select id="tUser" onchange="renderTeam()"><option value="">-- View all team tasks --</option></select>
+            <select id="tWhen" onchange="renderTeam()"><option value="all">All tasks</option><option value="today">Today only</option></select>
+            <input id="tSearch" placeholder="Search tasks..." oninput="renderTeam()">
+          </div>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Task</th><th>Schedule</th><th>Time</th><th>Assignee</th><th>Status</th></tr></thead>
+          <tbody id="teamBody"></tbody>
+        </table></div>
+        <div class="empty hidden" id="teamEmpty">No tasks found.</div>
+      </div>
     </section>
 
     <!-- Telegram -->
@@ -499,17 +543,65 @@ async function delTask(){
 
 /* ---- views ---- */
 function show(v){
-  ['dash','time','tg'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
+  ['dash','time','team','tg'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
   if(v==='tg')loadTg();
   if(v==='time')renderTimetable();
+  if(v==='team')loadTeam();
   window.scrollTo(0,0);
+}
+
+/* ---- team (admin) ---- */
+let team={users:[],tasks:[]};
+async function loadTeam(){
+  try{
+    team=await api('/admin/tasks');
+    const keep=$('tUser').value;
+    $('tUser').innerHTML='<option value="">-- View all team tasks --</option>'+
+      team.users.map(u=>`<option value="${esc(u.id)}">@${esc(u.username)}</option>`).join('');
+    $('tUser').value=keep;
+    renderTeam();
+  }catch(e){
+    $('teamBody').innerHTML='';
+    $('teamEmpty').textContent=e.message; $('teamEmpty').classList.remove('hidden');
+  }
+}
+function renderTeam(){
+  const uid=$('tUser').value, when=$('tWhen').value, q=$('tSearch').value.trim().toLowerCase();
+  const byUser=team.tasks.filter(t=>!uid||t.user_id===uid);
+  $('tTotal').textContent=byUser.length;
+  $('tDone').textContent=byUser.filter(t=>t.done_today).length;
+  $('tLeft').textContent=byUser.filter(t=>t.applies_today&&!t.done_today).length;
+
+  const rows=byUser
+    .filter(t=>when==='all'||t.applies_today)
+    .filter(t=>!q||t.title.toLowerCase().includes(q)||t.username.includes(q))
+    .sort((a,b)=>a.username.localeCompare(b.username)
+      ||(a.task_date?0:1)-(b.task_date?0:1)
+      ||(a.task_date||'').localeCompare(b.task_date||'')
+      ||a.day_of_week-b.day_of_week
+      ||a.start_time.localeCompare(b.start_time));
+
+  $('teamBody').innerHTML=rows.map(t=>{
+    const sched=t.task_date?`${t.task_date} (${SHORT[t.day_of_week]})`:`Every ${DAYS[t.day_of_week]}`;
+    const time=t.start_time+(t.end_time?'–'+t.end_time:'');
+    const st=t.applies_today?`<span class="badge ${t.done_today?'b-done':'b-pending'}">${t.done_today?'DONE':'PENDING'}</span>`:'<span class="sub">–</span>';
+    return `<tr>
+      <td class="t-title"><b>${esc(t.title)}</b></td>
+      <td class="t-sched">${esc(sched)}<span class="mob-only"> · ${time}</span></td>
+      <td class="t-time">${time}</td>
+      <td class="t-who who">@${esc(t.username)}</td>
+      <td class="t-stat">${st}</td></tr>`;
+  }).join('');
+  $('teamEmpty').textContent='No tasks found.';
+  $('teamEmpty').classList.toggle('hidden',rows.length>0);
 }
 
 /* ---- telegram ---- */
 async function loadTg(){
   try{
     const me=await api('/me');
+    $('navTeam').classList.toggle('hidden',me.role!=='admin');
     $('tgStatus').innerHTML=me.telegramLinked?'<span class="badge b-done">CONNECTED</span>':'<span class="badge b-pending">NOT CONNECTED</span>';
     $('tgOff').classList.toggle('hidden',me.telegramLinked);
     $('tgOn').classList.toggle('hidden',!me.telegramLinked);

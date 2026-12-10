@@ -181,8 +181,56 @@ app.post('/api/login', wrap(async (req, res) => {
 }));
 
 app.get('/api/me', auth, wrap(async (req, res) => {
-  const { data: user } = await db.from('users').select('username, telegram_chat_id, timezone').eq('id', req.user.id).single();
-  res.json({ username: user.username, timezone: user.timezone, telegramLinked: !!user.telegram_chat_id, botUsername });
+  const { data: user } = await db.from('users').select('username, telegram_chat_id, timezone, role').eq('id', req.user.id).single();
+  res.json({ username: user.username, timezone: user.timezone, role: user.role, telegramLinked: !!user.telegram_chat_id, botUsername });
+}));
+
+/* ---------- admin: see every user's tasks ---------- */
+// Role is checked in the database on every request, never trusted from the token.
+async function admin(req, res, next) {
+  try {
+    const { data: u } = await db.from('users').select('role').eq('id', req.user.id).maybeSingle();
+    if (!u || u.role !== 'admin') return res.status(403).json({ error: 'Admins only' });
+    next();
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Server error' });
+  }
+}
+
+app.get('/api/admin/tasks', auth, admin, wrap(async (req, res) => {
+  const { data: users } = await db.from('users').select('id, username, timezone');
+  const { data: tasks } = await db.from('tasks')
+    .select('id, user_id, title, day_of_week, task_date, start_time, end_time')
+    .order('start_time').range(0, 999);
+
+  const nameOf = {};
+  const todayOf = {};
+  (users || []).forEach((u) => {
+    nameOf[u.id] = u.username;
+    todayOf[u.id] = nowIn(u.timezone || DEFAULT_TZ);
+  });
+  const dates = [...new Set(Object.values(todayOf).map((n) => n.date))];
+  let doneSet = new Set();
+  if (dates.length) {
+    const { data: comps } = await db.from('completions').select('task_id, done_date').in('done_date', dates);
+    doneSet = new Set((comps || []).map((c) => c.task_id + '|' + c.done_date));
+  }
+
+  const out = (tasks || []).filter((t) => nameOf[t.user_id]).map((t) => {
+    const n = todayOf[t.user_id];
+    const applies = t.task_date ? t.task_date === n.date : t.day_of_week === n.dow;
+    return {
+      id: t.id, user_id: t.user_id, username: nameOf[t.user_id], title: t.title,
+      day_of_week: t.day_of_week, task_date: t.task_date,
+      start_time: hhmm(t.start_time), end_time: hhmm(t.end_time),
+      applies_today: applies, done_today: applies && doneSet.has(t.id + '|' + n.date),
+    };
+  });
+  res.json({
+    users: (users || []).map((u) => ({ id: u.id, username: u.username })).sort((a, b) => a.username.localeCompare(b.username)),
+    tasks: out,
+  });
 }));
 
 /* ---------- telegram link ---------- */
